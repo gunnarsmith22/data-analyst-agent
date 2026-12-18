@@ -1,0 +1,6 @@
+anthropic>=2.22
+pandas>=2.0
+numpy>=1.26
+matplotlib>=3.7
+streamlit>=1.40
+python-dotenv>=1.0
