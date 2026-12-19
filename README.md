@@ -2,6 +2,8 @@
 
 Ask questions about any CSV in plain English. An AI agent writes pandas code, runs it, fixes its own errors, draws charts, and explains what it found.
 
+**Evaluation: 30 of 30 correct** on questions about three public datasets ([details](#evaluation)).
+
 ![The agent answering a follow-up question about which region grew most](docs/follow-up.png)
 
 A chart the agent made when asked to "show monthly revenue by region as a chart":
@@ -71,13 +73,47 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
+## Evaluation
+
+I tested the agent on [30 questions](evals/QUESTIONS.md) about three public datasets: Titanic passengers, Gapminder country data, and FiveThirtyEight's Bechdel test film data.
+
+| Level | Correct |
+|---|---|
+| Easy | 9 of 9 |
+| Medium | 10 of 10 |
+| Hard | 11 of 11 |
+
+Each question took about 7 seconds and cost $0.025 on average. The run was on 2026-12-18 with `claude-opus-5-5`.
+
+**How it's graded**
+
+1. The correct answers are computed with plain pandas in [`evals/questions.py`](evals/questions.py), not by an AI.
+2. The agent answers in its normal prose.
+3. A small model copies the final value out of that prose, without seeing the correct answer.
+4. Plain code compares the two. An answer rounded the wrong way counts as wrong.
+
+Three questions can't be answered from the data, and the agent is only right if it says so. Every reply and step is saved in [`evals/results/baseline`](evals/results/baseline).
+
+**What the score doesn't show**
+
+- With 30 questions asked once each, the 95% confidence interval is 89% to 100%. A perfect score doesn't mean the agent is always right.
+- The questions are precisely worded. Vague questions are harder and aren't tested.
+- Only the main answer is graded, not side comments or charts.
+- The agent's code never failed during this run, so it doesn't test error recovery. The offline tests cover that.
+
+Run it yourself (about $1 of API usage):
+
+```
+python -m evals.run --name my-run
+```
+
 ## Limitations
 
 - **Not a secure sandbox.** The agent's code runs in a separate process with a 30-second limit and without API keys in its environment, but it can still read files on the computer. Run it locally with data you trust.
-- **It can make mistakes.** In testing, the totals matched a separate pandas check, but the agent once rounded 33.65% to 33.7% instead of 33.6%, and once described monthly averages as a range. Check important numbers against the code it shows.
+- **It can make mistakes.** In earlier testing outside the evaluation, the totals matched a separate pandas check, but the agent once rounded 33.65% to 33.7% instead of 33.6%, and once described monthly averages as a range. Check important numbers against the code it shows.
 - **Data leaves your computer.** The agent sends column details, sample rows and code output to the Claude API, so don't use confidential data.
 
 ## Next steps
 
-- An evaluation on public datasets that measures how often the answers are correct
+- A harder evaluation with vague questions, messier data and checks on side comments
 - A hosted demo with proper isolation for the agent's code
